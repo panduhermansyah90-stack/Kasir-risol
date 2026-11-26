@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kasir Risol Alshan (Full Offline)</title>
+    
+    <!-- MANIFEST UNTUK INSTALL DI HOME SCREEN -->
+    <link rel="manifest" href='data:application/manifest+json,{"name":"Kasir Risol Alshan","short_name":"Kasir Risol","start_url":".","display":"standalone","background_color":"#8b0000","theme_color":"#8b0000","icons":[{"src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==","sizes":"192x192","type":"image/png"}]}'>
+
+    <style>
+        :root { --primary: #8b0000; --secondary: #fdfdfd; --text: #333; --wa: #25D366; --print: #34495e; --frozen: #2980b9; --qris: #8e44ad; --rekap: #27ae60; --excel: #1D6F42; }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: #f4f4f4; color: var(--text); padding: 15px; padding-bottom: 50px; }
+        
+        .header { text-align: center; margin-bottom: 15px; color: var(--primary); }
+        .header h1 { font-size: 24px; text-transform: uppercase; }
+        .header p { font-size: 14px; color: #666; margin-top: 5px; }
+
+        .konsumen-box { background: #fff; padding: 15px; border-radius: 8px; margin-bottom: 15px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        .konsumen-box label { display: block; margin-bottom: 5px; font-weight: bold; font-size: 14px; }
+        .konsumen-box input { width: 100%; padding: 10px; font-size: 16px; border: 1px solid #ccc; border-radius: 5px; outline: none; }
+        .konsumen-box input:focus { border-color: var(--primary); }
+
+        .tabs { display: flex; margin-bottom: 15px; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .tab-btn { flex: 1; padding: 12px; border: none; background: #ddd; font-weight: bold; font-size: 14px; cursor: pointer; transition: 0.3s; }
+        .tab-btn.active { background: var(--primary); color: white; }
+        .tab-btn.active.frozen-tab { background: var(--frozen); }
+        .tab-btn.active.rekap-tab { background: var(--rekap); }
+
+        .menu-section { display: none; }
+        .menu-section.active { display: block; }
+        
+        .menu-item { background: var(--secondary); padding: 12px; border-radius: 8px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        .menu-info { font-weight: bold; font-size: 15px; }
+        .menu-info small { display: block; font-weight: normal; color: #777; font-size: 12px; margin-top: 3px; }
+        
+        .qty-control { display: flex; align-items: center; gap: 10px; }
+        .qty-control button { width: 35px; height: 35px; border: none; border-radius: 5px; background: var(--primary); color: white; font-size: 20px; cursor: pointer; }
+        .qty-control button.btn-frozen { background: var(--frozen); }
+        .qty-control button:active { opacity: 0.8; }
+        .qty { font-weight: bold; font-size: 16px; width: 20px; text-align: center; }
+
+        .summary { background: white; padding: 15px; border-radius: 8px; margin-top: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .total-row { display: flex; justify-content: space-between; font-size: 18px; font-weight: bold; margin-bottom: 10px; border-bottom: 1px dashed #ccc; padding-bottom: 10px; }
+        .total-row span:last-child { color: var(--primary); }
+
+        .payment-method { margin-bottom: 15px; }
+        .payment-method label { display: block; margin-bottom: 8px; font-weight: bold; font-size: 14px; }
+        .radio-group { display: flex; gap: 15px; }
+        .radio-group label { display: flex; align-items: center; gap: 5px; font-weight: normal; cursor: pointer; background: #eee; padding: 10px 15px; border-radius: 5px; flex: 1; justify-content: center; border: 2px solid transparent; }
+        .radio-group input[type="radio"] { display: none; }
+        .radio-group input[type="radio"]:checked + label { border-color: var(--primary); background: #fff; font-weight: bold; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .radio-group input[type="radio"]:checked + label.qris-label { border-color: var(--qris); color: var(--qris); }
+
+        .cash-section { display: block; transition: 0.3s; }
+        .cash-section.hidden { display: none; }
+
+        .input-group { margin-bottom: 15px; }
+        .input-group label { display: block; margin-bottom: 5px; font-weight: bold; font-size: 14px; }
+        .input-group input { width: 100%; padding: 10px; font-size: 16px; border: 1px solid #ccc; border-radius: 5px; outline: none; }
+        .input-group input:focus { border-color: var(--primary); }
+        
+        .kembalian-row { display: flex; justify-content: space-between; font-size: 18px; font-weight: bold; color: #e67e22; margin-top: 10px; margin-bottom: 20px; }
+
+        .btn-group { display: flex; flex-direction: column; gap: 10px; }
+        .btn { width: 100%; padding: 15px; color: white; font-size: 16px; font-weight: bold; border: none; border-radius: 8px; cursor: pointer; display: flex; justify-content: center; align-items: center; gap: 8px;}
+        .btn:active { opacity: 0.8; }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        
+        .btn-print { background: var(--print); }
+        .btn-png { background: #f39c12; }
+        .btn-wa { background: var(--wa); }
+        .btn-excel { background: var(--excel); }
+        .btn-reset { background: #c0392b; }
+
+        .rekap-card { background: #fff; padding: 15px; border-radius: 8px; margin-bottom: 15px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); text-align: center; }
+        .rekap-card h3 { font-size: 14px; color: #666; margin-bottom: 5px; }
+        .rekap-card h2 { font-size: 24px; color: var(--rekap); font-weight: bold; }
+        .rekap-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px; }
+        .rekap-box { background: #fff; padding: 10px; border-radius: 8px; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .rekap-box span { display: block; font-size: 12px; color: #666; margin-bottom: 5px; }
+        .rekap-box strong { font-size: 16px; }
+        .riwayat-list { background: #fff; border-radius: 8px; padding: 10px; max-height: 300px; overflow-y: auto; box-shadow: 0 2px 4px rgba(0,0,0,0.1); margin-bottom: 15px; }
+        .riwayat-item { border-bottom: 1px dashed #ccc; padding: 10px 0; font-size: 13px; }
+        .riwayat-item:last-child { border-bottom: none; }
+        .riwayat-item strong { font-size: 14px; color: var(--primary); }
+        .riwayat-item small { color: #777; display: block; margin-bottom: 3px; }
+
+        #canvas-container { display: none; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>Risol Alshan</h1>
+        <p>Goreng / Frozen</p>
+    </div>
+
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('goreng')">🔥 Goreng</button>
+        <button class="tab-btn frozen-tab" onclick="switchTab('frozen')">❄️ Frozen</button>
+        <button class="tab-btn rekap-tab" onclick="switchTab('rekap')">📊 Rekap</button>
+    </div>
+
+    <div id="section-goreng" class="menu-section active">
+        <div class="konsumen-box" style="margin-bottom: 10px;">
+            <label>Nama Konsumen</label>
+            <input type="text" id="nama-konsumen" placeholder="Contoh: Budi / Meja 1" autocomplete="off">
+        </div>
+        <div id="menu-list-goreng"></div>
+    </div>
+
+    <div id="section-frozen" class="menu-section">
+        <div id="menu-list-frozen"></div>
+    </div>
+
+    <div id="section-rekap" class="menu-section">
+        <div class="rekap-card">
+            <h3>Total Pendapatan Hari Ini</h3>
+            <h2 id="rekap-pendapatan">Rp 0</h2>
+        </div>
+        
+        <div class="rekap-grid">
+            <div class="rekap-box"><span>Total Pcs Terjual</span><strong id="rekap-pcs">0 pcs</strong></div>
+            <div class="rekap-box"><span>Jumlah Transaksi</span><strong id="rekap-trxtotal">0</strong></div>
+            <div class="rekap-box"><span>💵 Cash</span><strong id="rekap-cash">Rp 0</strong></div>
+            <div class="rekap-box"><span>📱 QRIS</span><strong id="rekap-qris">Rp 0</strong></div>
+        </div>
+
+        <h3 style="margin-bottom: 10px; font-size: 16px;">Riwayat Transaksi</h3>
+        <div class="riwayat-list" id="riwayat-transaksi">
+            <p style="text-align:center; color:#777;">Belum ada transaksi hari ini.</p>
+        </div>
+        
+        <div class="btn-group">
+            <button class="btn btn-excel" onclick="downloadExcel()">📥 Download Excel (CSV)</button>
+            <button class="btn btn-reset" onclick="resetRekap()">🗑️ Reset Rekap Hari Ini</button>
+        </div>
+    </div>
+
+    <div class="summary" id="checkout-section">
+        <div class="total-row">
+            <span>Total Tagihan:</span>
+            <span id="total-harga">Rp 0</span>
+        </div>
+        
+        <div class="payment-method">
+            <label>Metode Pembayaran</label>
+            <div class="radio-group">
+                <input type="radio" id="pay-cash" name="payment" value="CASH" checked onchange="togglePaymentMethod()">
+                <label for="pay-cash">💵 Cash</label>
+                <input type="radio" id="pay-qris" name="payment" value="QRIS" onchange="togglePaymentMethod()">
+                <label for="pay-qris" class="qris-label">📱 QRIS</label>
+            </div>
+        </div>
+
+        <div id="cash-section" class="cash-section">
+            <div class="input-group">
+                <label>Uang Diterima (Rp)</label>
+                <input type="number" id="uang-bayar" placeholder="Contoh: 20000" oninput="hitungKembalian()">
+            </div>
+            <div class="kembalian-row">
+                <span>Kembalian:</span>
+                <span id="uang-kembalian">Rp 0</span>
+            </div>
+        </div>
+
+        <div class="input-group" style="margin-top: 15px; padding-top: 15px; border-top: 1px dashed #ccc;">
+            <label>No. WhatsApp Pelanggan (Opsional)</label>
+            <input type="tel" id="no-wa" placeholder="Contoh: 08123456789">
+        </div>
+
+        <div class="btn-group">
+            <button class="btn btn-print" onclick="printBluetooth()">🖨️ Print Bluetooth (RawBT)</button>
+            <button class="btn btn-png" onclick="cetakPNG()">📸 Cetak Gambar PNG</button>
+            <button class="btn btn-wa" onclick="kirimWA()">💬 Kirim WA (Teks)</button>
+        </div>
+    </div>
+
+    <div id="canvas-container"><canvas id="struk-canvas"></canvas></div>
+
+    <script>
+        // 1. DATA MENU & KONFIGURASI
+        const menuGoreng = [
+            { id: "g_rogout", nama: "Risol Rogout Sayur Ayam" }, { id: "g_beef", nama: "Risol Beef Mayonnaise" },
+            { id: "g_bolognase", nama: "Risol Bolognase" }, { id: "g_suwir", nama: "Risol Ayam Suwir Pedas" },
+            { id: "g_coklat", nama: "Risol Coklat Cruncy" }, { id: "g_matcha", nama: "Risol Matcha" }
+        ];
+        const menuFrozen = [
+            { id: "f_rogout", nama: "Frozen Rogout Sayur Ayam" }, { id: "f_beef", nama: "Frozen Beef Mayonnaise" },
+            { id: "f_bolognase", nama: "Frozen Bolognase" }, { id: "f_suwir", nama: "Frozen Ayam Suwir Pedas" },
+            { id: "f_coklat", nama: "Frozen Coklat Cruncy" }, { id: "f_matcha", nama: "Frozen Matcha" }
+        ];
+
+        const HARGA_SATUAN = 3500;
+        const HARGA_PROMO = 10000;
+        let keranjang = {};
+        [...menuGoreng, ...menuFrozen].forEach(m => { keranjang[m.id] = 0; });
+
+        // 2. NAVIGASI TAB
+        function switchTab(kategori) {
+            document.querySelectorAll('.menu-section').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+            
+            document.getElementById(`section-${kategori}`).classList.add('active');
+            if (kategori === 'goreng') document.querySelectorAll('.tab-btn')[0].classList.add('active');
+            else if (kategori === 'frozen') document.querySelectorAll('.tab-btn')[1].classList.add('active');
+            else document.querySelectorAll('.tab-btn')[2].classList.add('active');
+
+            const checkout = document.getElementById('checkout-section');
+            if (kategori === 'rekap') {
+                checkout.style.display = 'none';
+                renderRekap();
+            } else {
+                checkout.style.display = 'block';
+            }
+        }
+
+        // 3. RENDER MENU & KERANJANG
+        function renderMenu() {
+            let htmlGoreng = "";
+            menuGoreng.forEach(menu => {
+                htmlGoreng += `
+                    <div class="menu-item">
+                        <div class="menu-info">${menu.nama}<small>Rp 3.500 / pcs | Promo 3 pcs Rp 10.000</small></div>
+                        <div class="qty-control">
+                            <button onclick="ubahQty('${menu.id}', -1)">−</button>
+                            <span class="qty" id="qty-${menu.id}">0</span>
+                            <button onclick="ubahQty('${menu.id}', 1)">+</button>
+                        </div>
+                    </div>`;
+            });
+            document.getElementById('menu-list-goreng').innerHTML = htmlGoreng;
+
+            let htmlFrozen = "";
+            menuFrozen.forEach(menu => {
+                htmlFrozen += `
+                    <div class="menu-item">
+                        <div class="menu-info">${menu.nama}<small>Rp 3.500 / pcs | Promo 3 pcs Rp 10.000</small></div>
+                        <div class="qty-control">
+                            <button class="btn-frozen" onclick="ubahQty('${menu.id}', -1)">−</button>
+                            <span class="qty" id="qty-${menu.id}">0</span>
+                            <button class="btn-frozen" onclick="ubahQty('${menu.id}', 1)">+</button>
+                        </div>
+                    </div>`;
+            });
+            document.getElementById('menu-list-frozen').innerHTML = htmlFrozen;
+        }
+
+        function ubahQty(id, perubahan) {
+            keranjang[id] += perubahan;
+            if (keranjang[id] < 0) keranjang[id] = 0;
+            document.getElementById(`qty-${id}`).innerText = keranjang[id];
+            hitungTotal();
+        }
+
+        function hitungTotal() {
+            let totalPcs = 0;
+            menuGoreng.forEach(menu => { totalPcs += keranjang[menu.id]; });
+            menuFrozen.forEach(menu => { totalPcs += keranjang[menu.id]; });
+
+            let totalHarga = Math.floor(totalPcs / 3) * HARGA_PROMO;
+            totalHarga += (totalPcs % 3) * HARGA_SATUAN;
+
+            document.getElementById('total-harga').innerText = `Rp ${totalHarga.toLocaleString('id-ID')}`;
+            window.totalAkhir = totalHarga;
+            window.totalPcs = totalPcs;
+            window.promoDiskon = (Math.floor(totalPcs / 3) * (3 * HARGA_SATUAN - HARGA_PROMO));
+            hitungKembalian();
+        }
+
+        function hitungKembalian() {
+            let isCash = document.getElementById('pay-cash').checked;
+            let elKembalian = document.getElementById('uang-kembalian');
+            if (!isCash) { elKembalian.innerText = "Rp 0"; elKembalian.style.color = "#e67e22"; return; }
+            let uangBayar = parseFloat(document.getElementById('uang-bayar').value) || 0;
+            let kembalian = uangBayar - window.totalAkhir;
+            if (kembalian < 0) { elKembalian.innerText = "Uang Kurang!"; elKembalian.style.color = "red"; }
+            else { elKembalian.innerText = `Rp ${kembalian.toLocaleString('id-ID')}`; elKembalian.style.color = "#e67e22"; }
+        }
+
+        function togglePaymentMethod() {
+            let isCash = document.getElementById('pay-cash').checked;
+            if (isCash) { document.getElementById('cash-section').classList.remove('hidden'); document.getElementById('uang-bayar').required = true; }
+            else { document.getElementById('cash-section').classList.add('hidden'); document.getElementById('uang-bayar').required = false; document.getElementById('uang-bayar').value = ""; hitungKembalian(); }
+        }
+
+        // 4. SISTEM REKAP & EXCEL (CSV)
+        function getTodayDate() {
+            let d = new Date();
+            return d.getFullYear() + "-" + (d.getMonth()+1) + "-" + d.getDate();
+        }
+
+        function simpanTransaksi(namaKonsumen, metode, total, pcs) {
+            let today = getTodayDate();
+            let dataRekap = JSON.parse(localStorage.getItem('rekap_' + today)) || { transaksi: [], totalPendapatan: 0, totalPcs: 0, cash: 0, qris: 0 };
+            
+            dataRekap.transaksi.push({
+                waktu: new Date().toLocaleTimeString('id-ID'),
+                nama: namaKonsumen,
+                metode: metode,
+                total: total,
+                pcs: pcs
+            });
+            
+            dataRekap.totalPendapatan += total;
+            dataRekap.totalPcs += pcs;
+            if (metode === 'CASH') dataRekap.cash += total;
+            else dataRekap.qris += total;
+
+            localStorage.setItem('rekap_' + today, JSON.stringify(dataRekap));
+        }
+
+        function renderRekap() {
+            let today = getTodayDate();
+            let dataRekap = JSON.parse(localStorage.getItem('rekap_' + today)) || { transaksi: [], totalPendapatan: 0, totalPcs: 0, cash: 0, qris: 0 };
+            
+            document.getElementById('rekap-pendapatan').innerText = `Rp ${dataRekap.totalPendapatan.toLocaleString('id-ID')}`;
+            document.getElementById('rekap-pcs').innerText = `${dataRekap.totalPcs} pcs`;
+            document.getElementById('rekap-trxtotal').innerText = dataRekap.transaksi.length;
+            document.getElementById('rekap-cash').innerText = `Rp ${dataRekap.cash.toLocaleString('id-ID')}`;
+            document.getElementById('rekap-qris').innerText = `Rp ${dataRekap.qris.toLocaleString('id-ID')}`;
+
+            let htmlRiwayat = "";
+            if (dataRekap.transaksi.length === 0) {
+                htmlRiwayat = `<p style="text-align:center; color:#777; padding: 10px;">Belum ada transaksi hari ini.</p>`;
+            } else {
+                [...dataRekap.transaksi].reverse().forEach(t => {
+                    htmlRiwayat += `
+                        <div class="riwayat-item">
+                            <small>${t.waktu} | ${t.metode} | ${t.pcs} pcs</small>
+                            <strong>Rp ${t.total.toLocaleString('id-ID')}</strong> - ${t.nama}
+                        </div>`;
+                });
+            }
+            document.getElementById('riwayat-transaksi').innerHTML = htmlRiwayat;
+        }
+
+        function downloadExcel() {
+            let today = getTodayDate();
+            let dataRekap = JSON.parse(localStorage.getItem('rekap_' + today));
+            
+            if (!dataRekap || dataRekap.transaksi.length === 0) {
+                alert("Belum ada data transaksi hari ini untuk diunduh.");
+                return;
+            }
+
+            let csvContent = "Waktu,Nama Konsumen,Metode Pembayaran,Total Pcs,Total Tagihan (Rp)\n";
+            dataRekap.transaksi.forEach(t => {
+                let namaClean = t.nama.replace(/,/g, '');
+                csvContent += `${t.waktu},${namaClean},${t.metode},${t.pcs},${t.total}\n`;
+            });
+
+            csvContent += `\nTOTAL KESELURUHAN,,,${dataRekap.totalPcs},${dataRekap.totalPendapatan}\n`;
+            csvContent += `TOTAL CASH,,,,${dataRekap.cash}\n`;
+            csvContent += `TOTAL QRIS,,,,${dataRekap.qris}\n`;
+
+            let blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            let url = URL.createObjectURL(blob);
+            let link = document.createElement("a");
+            link.setAttribute("href", url);
+            link.setAttribute("download", `Rekap_RisolAlshan_${today}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+
+            alert("File Excel (CSV) berhasil di-download!");
+        }
+
+        function resetRekap() {
+            if (confirm("Yakin ingin menghapus semua data rekap HARI INI?")) {
+                localStorage.removeItem('rekap_' + getTodayDate());
+                renderRekap();
+                alert("Data rekap hari ini berhasil dihapus.");
+            }
+        }
+
+        // 5. CHECKOUT & STRUK
+        function printBluetooth() {
+            if (!validasiTransaksi()) return;
+            let namaKonsumen = document.getElementById('nama-konsumen').value.trim() || "Pelanggan Umum";
+            let metode = document.querySelector('input[name="payment"]:checked').value;
+            let uangBayar = parseFloat(document.getElementById('uang-bayar').value) || 0;
+            simpanTransaksi(namaKonsumen, metode, window.totalAkhir, window.totalPcs);
+            
+            let waktu = new Date().toLocaleDateString('id-ID') + ' ' + new Date().toLocaleTimeString('id-ID');
+            let struk = "       RISOL ALSHAN\n      Goreng / Frozen\n--------------------------------\n";
+            struk += "Tgl  : " + waktu + "\nNama : " + namaKonsumen + "\n--------------------------------\n";
+            
+            let adaGoreng = false;
+            menuGoreng.forEach(m => { if(keranjang[m.id] > 0) { if(!adaGoreng){ struk += "[ GORENG ]\n"; adaGoreng = true; } struk += m.nama + "\n  " + keranjang[m.id] + " x 3.500 = Rp " + (keranjang[m.id]*3500).toLocaleString('id-ID') + "\n"; } });
+            let adaFrozen = false;
+            menuFrozen.forEach(m => { if(keranjang[m.id] > 0) { if(!adaFrozen){ struk += "[ FROZEN ]\n"; adaFrozen = true; } struk += m.nama + "\n  " + keranjang[m.id] + " x 3.500 = Rp " + (keranjang[m.id]*3500).toLocaleString('id-ID') + "\n"; } });
+            
+            struk += "--------------------------------\n";
+            if (window.promoDiskon > 0) struk += "PROMO (3 pcs) : -Rp " + window.promoDiskon.toLocaleString('id-ID') + "\n";
+            struk += "TOTAL : Rp " + window.totalAkhir.toLocaleString('id-ID') + "\nPEMBAYARAN : " + metode + "\n";
+            if (metode === "CASH") struk += "TUNAI : Rp " + uangBayar.toLocaleString('id-ID') + "\nKEMBALI : Rp " + (uangBayar - window.totalAkhir).toLocaleString('id-ID') + "\n";
+            struk += "--------------------------------\n   Terima Kasih\n          WA: 0813-1980-131\n\n\n\n";
+            
+            window.location.href = `rawbt:${encodeURIComponent(struk)}`;
+            resetKeranjang();
+        }
+
+        function cetakPNG() {
+            if (!validasiTransaksi()) return;
+
+            let namaKonsumen = document.getElementById('nama-konsumen').value.trim() || "Pelanggan Umum";
+            let metode = document.querySelector('input[name="payment"]:checked').value;
+            let uangBayar = parseFloat(document.getElementById('uang-bayar').value) || 0;
+            const now = new Date();
+            let waktu = now.toLocaleDateString('id-ID') + ' ' + now.toLocaleTimeString('id-ID');
+
+            simpanTransaksi(namaKonsumen, metode, window.totalAkhir, window.totalPcs);
+
+            // Canvas Offline Native
+            const canvas = document.getElementById('struk-canvas');
+            const ctx = canvas.getContext('2d');
+            let itemCount = 0;
+            menuGoreng.forEach(m => { if(keranjang[m.id] > 0) itemCount++; });
+            menuFrozen.forEach(m => { if(keranjang[m.id] > 0) itemCount++; });
+            
+            canvas.width = 380;
+            canvas.height = 450 + (itemCount * 45);
+            ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.strokeStyle = "#8b0000"; ctx.lineWidth = 2; ctx.setLineDash([5, 5]);
+            ctx.strokeRect(5, 5, canvas.width - 10, canvas.height - 10); ctx.setLineDash([]);
+
+            let y = 40;
+            function drawText(text, x, yPos, align = "left", font = "14px Arial", color = "#000") {
+                ctx.fillStyle = color; ctx.font = font; ctx.textAlign = align; ctx.fillText(text, x, yPos);
+            }
+            drawText("RISOL ALSHAN", canvas.width / 2, y, "center", "bold 22px Arial", "#8b0000"); y += 20;
+            drawText("Goreng / Frozen", canvas.width / 2, y, "center", "12px Arial", "#555"); y += 20;
+            drawText(waktu, canvas.width / 2, y, "center", "12px Arial", "#555"); y += 25;
+            ctx.beginPath(); ctx.moveTo(20, y); ctx.lineTo(canvas.width - 20, y); ctx.strokeStyle = "#ccc"; ctx.stroke(); y += 25;
+            drawText("Nama: " + namaKonsumen, 20, y, "left", "bold 14px Arial"); y += 25;
+
+            let isGorengDrawn = false;
+            menuGoreng.forEach(m => {
+                if(keranjang[m.id] > 0) {
+                    if(!isGorengDrawn) { drawText("🔥 GORENG", 20, y, "left", "bold 13px Arial"); y += 20; isGorengDrawn = true; }
+                    drawText(m.nama, 30, y, "left", "13px Arial"); drawText(`${keranjang[m.id]} x 3.500`, 260, y, "right", "13px Arial");
+                    drawText(`Rp ${(keranjang[m.id]*3500).toLocaleString('id-ID')}`, 360, y, "right", "13px Arial"); y += 20;
+                }
+            });
+            let isFrozenDrawn = false;
+            menuFrozen.forEach(m => {
+                if(keranjang[m.id] > 0) {
+                    if(!isFrozenDrawn) { drawText("❄️ FROZEN", 20, y, "left", "bold 13px Arial"); y += 20; isFrozenDrawn = true; }
+                    drawText(m.nama, 30, y, "left", "13px Arial"); drawText(`${keranjang[m.id]} x 3.500`, 260, y, "right", "13px Arial");
+                    drawText(`Rp ${(keranjang[m.id]*3500).toLocaleString('id-ID')}`, 360, y, "right", "13px Arial"); y += 20;
+                }
+            });
+            y += 5; ctx.beginPath(); ctx.moveTo(20, y); ctx.lineTo(canvas.width - 20, y); ctx.strokeStyle = "#ccc"; ctx.stroke(); y += 25;
+            if (window.promoDiskon > 0) {
+                drawText("PROMO (3 pcs)", 20, y, "left", "bold 13px Arial", "#d35400"); drawText(`- Rp ${window.promoDiskon.toLocaleString('id-ID')}`, 360, y, "right", "bold 13px Arial", "#d35400"); y += 20;
+            }
+            drawText("TOTAL:", 20, y, "left", "bold 16px Arial"); drawText(`Rp ${window.totalAkhir.toLocaleString('id-ID')}`, 360, y, "right", "bold 16px Arial"); y += 25;
+            drawText("BAYAR:", 20, y, "left", "14px Arial"); drawText(metode, 360, y, "right", "bold 14px Arial"); y += 20;
+            if (metode === "CASH") {
+                drawText("TUNAI:", 20, y, "left", "14px Arial"); drawText(`Rp ${uangBayar.toLocaleString('id-ID')}`, 360, y, "right", "14px Arial"); y += 20;
+                drawText("KEMBALI:", 20, y, "left", "14px Arial"); drawText(`Rp ${(uangBayar - window.totalAkhir).toLocaleString('id-ID')}`, 360, y, "right", "14px Arial"); y += 20;
+            }
+            y += 10; ctx.beginPath(); ctx.moveTo(20, y); ctx.lineTo(canvas.width - 20, y); ctx.strokeStyle = "#ccc"; ctx.stroke(); y += 25;
+            drawText("Terima Kasih!", canvas.width / 2, y, "center", "bold 14px Arial"); y += 20;
+            drawText("WA: 0813-1980-131", canvas.width / 2, y, "center", "12px Arial", "#555");
+
+            let linkDownload = document.createElement('a');
+            linkDownload.download = `Struk_${namaKonsumen.replace(/\s+/g, '_')}_${Date.now()}.png`;
+            linkDownload.href = canvas.toDataURL("image/png");
+            document.body.appendChild(linkDownload);
+            linkDownload.click();
+            document.body.removeChild(linkDownload);
+            
+            alert("Transaksi tersimpan & Gambar struk berhasil di-download!");
+            resetKeranjang();
+        }
+
+        function kirimWA() {
+            if (!validasiTransaksi()) return;
+            let namaKonsumen = document.getElementById('nama-konsumen').value.trim() || "Pelanggan Umum";
+            let metode = document.querySelector('input[name="payment"]:checked').value;
+            let uangBayar = parseFloat(document.getElementById('uang-bayar').value) || 0;
+            let noWaInput = document.getElementById('no-wa').value.trim();
+            let noWa = noWaInput !== "" ? (noWaInput.startsWith("08") ? "62" + noWaInput.substring(1) : noWaInput) : "";
+            simpanTransaksi(namaKonsumen, metode, window.totalAkhir, window.totalPcs);
+            
+            let teks = `*RISOL ALSHAN*\n----------------------------------\nNama: ${namaKonsumen}\n----------------------------------\n`;
+            menuGoreng.forEach(m => { if(keranjang[m.id] > 0) teks += `▪️ ${m.nama}\n   ${keranjang[m.id]} x 3.500 = Rp ${(keranjang[m.id]*3500).toLocaleString('id-ID')}\n`; });
+            menuFrozen.forEach(m => { if(keranjang[m.id] > 0) teks += `▪️ ${m.nama}\n   ${keranjang[m.id]} x 3.500 = Rp ${(keranjang[m.id]*3500).toLocaleString('id-ID')}\n`; });
+            teks += `----------------------------------\n`;
+            if (window.promoDiskon > 0) teks += `🎁 *PROMO:* -Rp ${window.promoDiskon.toLocaleString('id-ID')}\n`;
+            teks += `*TOTAL: Rp ${window.totalAkhir.toLocaleString('id-ID')}*\nPembayaran: ${metode}\n`;
+            if (metode === "CASH") teks += `Tunai: Rp ${uangBayar.toLocaleString('id-ID')}\nKembali: Rp ${(uangBayar - window.totalAkhir).toLocaleString('id-ID')}\n`;
+            teks += `----------------------------------\nTerima kasih! 🙏`;
+
+            let urlWA = noWa !== "" ? `https://wa.me/${noWa}?text=${encodeURIComponent(teks)}` : `https://api.whatsapp.com/send?text=${encodeURIComponent(teks)}`;
+            window.open(urlWA, '_blank');
+            resetKeranjang();
+        }
+
+        // 6. UTILITY
+        function validasiTransaksi() {
+            if (window.totalAkhir === 0 || window.totalAkhir === undefined) { alert("Pilih menu dulu!"); return false; }
+            let metode = document.querySelector('input[name="payment"]:checked').value;
+            if (metode === "CASH") {
+                let uangBayar = parseFloat(document.getElementById('uang-bayar').value) || 0;
+                if (uangBayar < window.totalAkhir) { alert("Uang kurang!"); return false; }
+            }
+            return true;
+        }
+
+        function resetKeranjang() {
+            [...menuGoreng, ...menuFrozen].forEach(m => { keranjang[m.id] = 0; document.getElementById(`qty-${m.id}`).innerText = 0; });
+            document.getElementById('nama-konsumen').value = ""; document.getElementById('uang-bayar').value = ""; document.getElementById('no-wa').value = "";
+            hitungTotal();
+        }
+
+        renderMenu();
+    </script>
+</body>
+</html>
